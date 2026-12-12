@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Fetch a static FFmpeg with the WHIP muxer into .tools/ffmpeg.
 # Only used by the E2E suite, where FFmpeg stands in for OBS (WHIP + stream key).
-# Latest 9.0 build, verified against the checksum GitHub publishes for the asset. BtbN deletes old
-# autobuilds after a few weeks, so a pinned tag breaks CI sooner or later.
+# Newest release build (nX.Y, not master), verified against the checksum GitHub publishes for the
+# asset. BtbN drops old autobuilds and old versions, so a pinned name breaks CI sooner or later.
 set -euo pipefail
 
 REPO="BtbN/FFmpeg-Builds"
-FILE="ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz"
 
 cd "$(dirname "$0")/.."
 if [[ -x .tools/ffmpeg ]] && .tools/ffmpeg -hide_banner -muxers 2>/dev/null | grep -q whip; then
@@ -19,8 +18,18 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 AUTH=()
 [[ -n "${GITHUB_TOKEN:-}" ]] && AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN")
-SHA256="$(curl -fsSL "${AUTH[@]}" "https://api.github.com/repos/$REPO/releases/tags/latest" \
-  | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"]==sys.argv[1]).removeprefix("sha256:"))' "$FILE")"
+ASSET="$(curl -fsSL "${AUTH[@]}" "https://api.github.com/repos/$REPO/releases/tags/latest" | python3 -c '
+import json, re, sys
+found = []
+for asset in json.load(sys.stdin)["assets"]:
+    m = re.fullmatch(r"ffmpeg-n(\d+)\.(\d+)-latest-linux64-gpl-\1\.\2\.tar\.xz", asset["name"])
+    if m:
+        found.append((int(m[1]), int(m[2]), asset["name"], asset["digest"].removeprefix("sha256:")))
+if not found:
+    sys.exit("No FFmpeg release build for linux64 found.")
+print(*max(found)[2:])
+')"
+read -r FILE SHA256 <<<"$ASSET"
 curl -fsSL "https://github.com/$REPO/releases/download/latest/$FILE" -o "$TMP/$FILE"
 echo "$SHA256  $TMP/$FILE" | sha256sum -c --quiet
 mkdir -p .tools
