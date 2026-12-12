@@ -7,6 +7,26 @@ All notable changes to screenmates are documented here. The format is based on
 
 ## Unreleased
 
+## 1.0.3 – 2026-12-12
+
+A maintenance release: updated dependencies and the new image name. There are no migrations. Change
+`image:` in your compose file to the new name, then pull and restart.
+
+### Security
+
+- vue-i18n 11.4.29 (was 11.4.13): fixes prototype pollution through the locale argument and two ways
+  around its HTML escaping.
+- DOMPurify 3.5.1 (was 3.4.17): fixes a high `SAFE_FOR_TEMPLATES` bypass and a medium issue.
+- opentelemetry-api 1.46.1 (was 1.45.1), which comes in through FastAPI.
+- eslint 10.17.0, minimatch 11.0.12 and cross-spawn 7.1.2, used for development only.
+
+screenmates does not use the DOMPurify option or the vue-i18n escaping options these advisories are about.
+
+### Fixed
+
+- CI: the E2E and Docker jobs looked for an FFmpeg 9.0 build that BtbN no longer publishes. The script now
+  picks the newest release build.
+
 ### Changed
 
 - The GitHub account is now called schna5bel: links, the source address in the app and the image
